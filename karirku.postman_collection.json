@@ -1,0 +1,391 @@
+{
+  "info": {
+    "name": "KarirKu API",
+    "description": "Koleksi endpoint KarirKu. Jalankan 'Login' dulu: token otomatis tersimpan dan dipakai semua request lain. Request 'Buat ...' otomatis menyimpan id ke variabel koleksi (cvId, applicationId, dst.).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "cvId", "value": "" },
+    { "key": "pendidikanId", "value": "" },
+    { "key": "pengalamanId", "value": "" },
+    { "key": "skillId", "value": "" },
+    { "key": "applicationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nama\": \"Ani Wijaya\",\n  \"email\": \"ani@mail.com\",\n  \"password\": \"password123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "Login (menyimpan token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('token', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"ani@mail.com\",\n  \"password\": \"password123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Profil saya (me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "CV",
+      "item": [
+        {
+          "name": "Daftar CV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/cv", "host": ["{{baseUrl}}"], "path": ["api", "cv"] }
+          }
+        },
+        {
+          "name": "Buat CV (menyimpan cvId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) pm.collectionVariables.set('cvId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"judul\": \"CV Backend Developer\",\n  \"telepon\": \"081234567890\",\n  \"linkedinUrl\": \"https://linkedin.com/in/ani\",\n  \"ringkasan\": \"Mahasiswa Teknik Informatika yang fokus pada pengembangan backend.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv", "host": ["{{baseUrl}}"], "path": ["api", "cv"] }
+          }
+        },
+        {
+          "name": "Detail CV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}"] }
+          }
+        },
+        {
+          "name": "Ubah CV",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"judul\": \"CV Backend Developer (revisi)\",\n  \"alamat\": \"Salatiga, Jawa Tengah\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}"] }
+          }
+        },
+        {
+          "name": "Hapus CV",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}"] }
+          }
+        },
+        {
+          "name": "Tambah pendidikan (menyimpan pendidikanId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) pm.collectionVariables.set('pendidikanId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"institusi\": \"Universitas Kristen Satya Wacana\",\n  \"jenjang\": \"S1\",\n  \"jurusan\": \"Teknik Informatika\",\n  \"ipk\": 3.75,\n  \"tahunMulai\": 2022\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/pendidikan", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "pendidikan"] }
+          }
+        },
+        {
+          "name": "Ubah pendidikan",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tahunSelesai\": 2026\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/pendidikan/{{pendidikanId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "pendidikan", "{{pendidikanId}}"] }
+          }
+        },
+        {
+          "name": "Hapus pendidikan",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/pendidikan/{{pendidikanId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "pendidikan", "{{pendidikanId}}"] }
+          }
+        },
+        {
+          "name": "Tambah pengalaman (menyimpan pengalamanId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) pm.collectionVariables.set('pengalamanId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"perusahaan\": \"PT Contoh Teknologi\",\n  \"posisi\": \"Backend Developer Intern\",\n  \"lokasi\": \"Jakarta\",\n  \"tanggalMulai\": \"2025-06-01\",\n  \"tanggalSelesai\": \"2025-08-31\",\n  \"deskripsi\": \"Membangun REST API dengan Node.js dan PostgreSQL.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/pengalaman", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "pengalaman"] }
+          }
+        },
+        {
+          "name": "Ubah pengalaman",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"deskripsi\": \"Membangun dan mendokumentasikan REST API untuk 5 modul.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/pengalaman/{{pengalamanId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "pengalaman", "{{pengalamanId}}"] }
+          }
+        },
+        {
+          "name": "Hapus pengalaman",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/pengalaman/{{pengalamanId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "pengalaman", "{{pengalamanId}}"] }
+          }
+        },
+        {
+          "name": "Tambah skill (menyimpan skillId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) pm.collectionVariables.set('skillId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nama\": \"Node.js\",\n  \"level\": \"Advanced\",\n  \"kategori\": \"Technical\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/skills", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "skills"] }
+          }
+        },
+        {
+          "name": "Ubah skill",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"level\": \"Intermediate\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/skills/{{skillId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "skills", "{{skillId}}"] }
+          }
+        },
+        {
+          "name": "Hapus skill",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/cv/{{cvId}}/skills/{{skillId}}", "host": ["{{baseUrl}}"], "path": ["api", "cv", "{{cvId}}", "skills", "{{skillId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tracker Lamaran",
+      "item": [
+        {
+          "name": "Daftar lamaran (terbaru dulu)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracker?sortBy=tanggalLamar&order=terbaru&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracker"],
+              "query": [
+                { "key": "sortBy", "value": "tanggalLamar" },
+                { "key": "order", "value": "terbaru" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "wawancara,penawaran", "disabled": true },
+                { "key": "q", "value": "google", "disabled": true },
+                { "key": "dari", "value": "2026-11-01", "disabled": true },
+                { "key": "sampai", "value": "2026-11-30", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Statistik per status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tracker/stats", "host": ["{{baseUrl}}"], "path": ["api", "tracker", "stats"] }
+          }
+        },
+        {
+          "name": "Tambah lamaran (menyimpan applicationId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) pm.collectionVariables.set('applicationId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"namaPerusahaan\": \"PT Contoh Teknologi Nusantara\",\n  \"posisi\": \"Backend Developer\",\n  \"status\": \"Dikirim\",\n  \"tanggalLamar\": \"2026-11-20\",\n  \"linkLowongan\": \"https://example.com/lowongan/1\",\n  \"catatan\": \"Dikirim lewat portal karir perusahaan.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/tracker", "host": ["{{baseUrl}}"], "path": ["api", "tracker"] }
+          }
+        },
+        {
+          "name": "Detail lamaran",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tracker/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["api", "tracker", "{{applicationId}}"] }
+          }
+        },
+        {
+          "name": "Ubah lamaran",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"posisi\": \"Senior Backend Developer\",\n  \"catatan\": \"Gaji dinegosiasikan.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/tracker/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["api", "tracker", "{{applicationId}}"] }
+          }
+        },
+        {
+          "name": "Ubah status (Dikirim -> Wawancara)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Wawancara\",\n  \"catatan\": \"Interview 25 Nov jam 10.00 via Google Meet.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/tracker/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "tracker", "{{applicationId}}", "status"] }
+          }
+        },
+        {
+          "name": "Hapus lamaran",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tracker/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["api", "tracker", "{{applicationId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI (placeholder)",
+      "item": [
+        {
+          "name": "Review CV",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"cvId\": \"{{cvId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/ai/review-cv", "host": ["{{baseUrl}}"], "path": ["api", "ai", "review-cv"] }
+          }
+        },
+        {
+          "name": "Personalisasi CV",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"cvId\": \"{{cvId}}\",\n  \"lowongan\": {\n    \"posisi\": \"Backend Developer\",\n    \"perusahaan\": \"PT Contoh Teknologi Nusantara\",\n    \"deskripsi\": \"Membangun dan memelihara REST API.\",\n    \"kualifikasi\": [\"Menguasai Node.js\", \"Paham SQL\"],\n    \"keterampilan\": [\"Node.js\", \"PostgreSQL\", \"Docker\"]\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/ai/personalize-cv", "host": ["{{baseUrl}}"], "path": ["api", "ai", "personalize-cv"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lowongan (placeholder)",
+      "item": [
+        {
+          "name": "Rekomendasi lowongan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/recommendations?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "recommendations"],
+              "query": [
+                { "key": "limit", "value": "10" },
+                { "key": "posisi", "value": "backend", "disabled": true },
+                { "key": "lokasi", "value": "jakarta", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

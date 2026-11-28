@@ -1,0 +1,158 @@
+// prisma/schema.prisma
+// KarirKu - Asisten Persiapan Kerja (Pembuat CV, Pelacak Lamaran, AI Reviewer)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUM
+// ============================================================
+
+enum ApplicationStatus {
+  WISHLIST    // Baru disimpan, belum melamar
+  APPLIED     // Sudah mengirim lamaran
+  SCREENING   // Seleksi administrasi / HR screening
+  INTERVIEW   // Tahap wawancara
+  OFFER       // Mendapat tawaran kerja
+  ACCEPTED    // Tawaran diterima
+  REJECTED    // Ditolak
+  WITHDRAWN   // Dibatalkan oleh pelamar
+}
+
+// ============================================================
+// USER
+// ============================================================
+
+model User {
+  id        String   @id @default(uuid())
+  nama      String
+  email     String   @unique
+  password  String   // simpan HASH (bcrypt), jangan pernah plaintext
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cvs             CvData[]
+  jobApplications JobApplication[]
+
+  @@map("users")
+}
+
+// ============================================================
+// CV DATA
+// Satu user boleh punya banyak CV (mis. versi untuk posisi berbeda).
+// Data diri disimpan di tabel utama; pendidikan, pengalaman, dan
+// skill dipisah ke tabel anak agar mudah di-CRUD dan diurutkan.
+// ============================================================
+
+model CvData {
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+
+  // Metadata CV
+  judul String @default("CV Saya") // label versi CV, mis. "CV Backend Developer"
+
+  // Data diri
+  namaLengkap String  @map("nama_lengkap")
+  email       String
+  telepon     String?
+  alamat      String?
+  linkedinUrl String? @map("linkedin_url")
+  portfolioUrl String? @map("portfolio_url")
+  ringkasan   String? @db.Text // ringkasan profesional / about me
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pendidikan  Education[]
+  pengalaman  Experience[]
+  skills      Skill[]
+  lamaran     JobApplication[] // lamaran yang memakai CV ini
+
+  @@index([userId])
+  @@map("cv_data")
+}
+
+model Education {
+  id     String @id @default(uuid())
+  cvId   String @map("cv_id")
+
+  institusi    String
+  jenjang      String   // mis. "S1", "D3", "SMK"
+  jurusan      String?
+  ipk          Decimal? @db.Decimal(3, 2)
+  tahunMulai   Int      @map("tahun_mulai")
+  tahunSelesai Int?     @map("tahun_selesai") // null = masih berjalan
+  deskripsi    String?  @db.Text
+  urutan       Int      @default(0) // untuk mengatur urutan tampil di CV
+
+  cv CvData @relation(fields: [cvId], references: [id], onDelete: Cascade)
+
+  @@index([cvId])
+  @@map("education")
+}
+
+model Experience {
+  id   String @id @default(uuid())
+  cvId String @map("cv_id")
+
+  perusahaan   String
+  posisi       String
+  lokasi       String?
+  tanggalMulai DateTime  @map("tanggal_mulai") @db.Date
+  tanggalSelesai DateTime? @map("tanggal_selesai") @db.Date // null = masih bekerja
+  deskripsi    String?   @db.Text // poin pencapaian / tanggung jawab
+  urutan       Int       @default(0)
+
+  cv CvData @relation(fields: [cvId], references: [id], onDelete: Cascade)
+
+  @@index([cvId])
+  @@map("experience")
+}
+
+model Skill {
+  id   String @id @default(uuid())
+  cvId String @map("cv_id")
+
+  nama     String
+  level    String? // mis. "Beginner" | "Intermediate" | "Advanced"
+  kategori String? // mis. "Technical", "Soft Skill", "Bahasa"
+
+  cv CvData @relation(fields: [cvId], references: [id], onDelete: Cascade)
+
+  @@index([cvId])
+  @@map("skills")
+}
+
+// ============================================================
+// JOB APPLICATION (Pelacak Lamaran)
+// ============================================================
+
+model JobApplication {
+  id     String  @id @default(uuid())
+  userId String  @map("user_id")
+  cvId   String? @map("cv_id") // CV mana yang dipakai melamar (opsional)
+
+  namaPerusahaan String            @map("nama_perusahaan")
+  posisi         String
+  status         ApplicationStatus @default(APPLIED)
+  tanggalLamar   DateTime          @map("tanggal_lamar") @db.Date
+  linkLowongan   String?           @map("link_lowongan")
+  catatan        String?           @db.Text // mis. kontak HR, jadwal interview
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cv   CvData? @relation(fields: [cvId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([userId, tanggalLamar])
+  @@map("job_applications")
+}
