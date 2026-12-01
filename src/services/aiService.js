@@ -12,19 +12,15 @@
 //   5. Panggilan AI diberi timeout (default 30 detik).
 //
 // Variabel .env yang dipakai:
-//   AI_API_KEY     kunci API dari penyedia LLM (wajib)
-//   AI_MODEL       nama model yang dipakai, mis. yang tersedia di akun kalian (wajib)
+//   AI_API_KEY     kunci API dari Google AI Studio (wajib)
+//   AI_MODEL       nama model yang dipakai, mis. gemini-2.5-flash (wajib)
 //   AI_TIMEOUT_MS  batas waktu panggilan dalam milidetik (opsional, default 30000)
 
 const IS_MOCK = false;
 
 // ------------------------------------------------------------
-// BAGIAN 1: KONEKSI KE LLM
+// BAGIAN 1: KONEKSI KE LLM (GOOGLE AI STUDIO)
 // ------------------------------------------------------------
-// Semua hal yang khas penyedia LLM ada di fungsi `callLlm` ini saja.
-// Kalau kelompok memutuskan pindah penyedia (OQ-1 di PRD), cukup ganti isi fungsi ini;
-// fungsi lain di file ini tidak perlu disentuh.
-// Saat ini: Gemini API (REST, memakai fetch bawaan Node).
 
 const LLM_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -45,13 +41,13 @@ async function callLlm({ system, user }) {
   try {
     response = await fetch(`${LLM_BASE_URL}/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
-        // Jangan tambahkan temperature/top_p/top_k: Google menyatakan parameter itu sudah
-        // deprecated (diabaikan, dan model generasi mendatang menolaknya dengan HTTP 400).
-        // Konsistensi jawaban dijaga lewat aturan eksplisit di SYSTEM_PROMPT_PERSONALISASI.
         generationConfig: { responseMimeType: 'application/json' },
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -100,9 +96,7 @@ const asArray = (value) => (Array.isArray(value) ? value : []);
 // ------------------------------------------------------------
 // BAGIAN 3: REVIEW CV (DI LUAR MVP)
 // ------------------------------------------------------------
-// PRD (Non-goals): AI CV Review dikeluarkan dari MVP. Daripada mengembalikan data dummy
-// yang bisa tertukar dengan hasil asli (IS_MOCK sekarang false), fungsi ini melempar error
-// sehingga route /api/ai/review-cv menjawab 502. Keputusan akhir: lihat OQ-2 di PRD.
+// PRD (Non-goals): AI CV Review dikeluarkan dari MVP.
 
 /** @returns {Promise<never>} */
 async function reviewCv() {
@@ -114,8 +108,7 @@ async function reviewCv() {
 // ------------------------------------------------------------
 // Prinsip: AI hanya BOLEH menulis ulang teks (ringkasan dan deskripsi) dan mengurutkan skill.
 // Fakta (nama, email, institusi, perusahaan, tanggal, IPK, nama skill) selalu diambil dari CV
-// asli, bukan dari AI. Jadi bentuk hasil pasti sesuai `CvPayload` dan AI tidak bisa
-// mengarang pengalaman yang tidak ada.
+// asli, bukan dari AI.
 
 const SYSTEM_PROMPT_PERSONALISASI = `Kamu adalah konsultan karier yang menyesuaikan CV pelamar dengan sebuah lowongan agar lolos seleksi CV berbasis ATS.
 
@@ -152,7 +145,11 @@ function buildPersonalizePrompt(cv, lowongan) {
       posisi: x.posisi,
       deskripsi: x.deskripsi,
     })),
-    skills: cv.skillsS.map((s) => s.nama),
+    skills: cv.skills.map((s) => ({
+      nama: s.nama,
+      level: s.level,
+      kategori: s.kategori,
+    })),
   };
 
   return `<cv>\n${JSON.stringify(cvUntukAi, null, 2)}\n</cv>\n\n<lowongan>\n${JSON.stringify(lowongan, null, 2)}\n</lowongan>`;
@@ -162,7 +159,7 @@ function buildPersonalizePrompt(cv, lowongan) {
  * Menerapkan jawaban AI ke SALINAN CV asli. Bagian yang tidak valid diabaikan.
  * @returns {{ cvPersonalisasi: object, perubahan: Array<{bagian: string, deskripsi: string}> }}
  */
-function applyPersonalizatSSion(cv, ai) {
+function applyPersonalization(cv, ai) {
   if (!isObject(ai)) throw new Error('Jawaban AI tidak berbentuk objek.');
 
   const hasil = structuredClone(cv);
