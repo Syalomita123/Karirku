@@ -14,7 +14,7 @@ const IS_MOCK = false;
 
 // ------------------------------------------------------------
 // BAGIAN 1: KONEKSI KE LLM (GOOGLE AI STUDIO)
-// ------------------------------------------------------------
+// -----------------------------------------------------------
 
 const LLM_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -146,7 +146,23 @@ Balas HANYA dengan satu objek JSON valid tanpa teks tambahan:
   "skor": 85,
   "ringkasan": "Ringkasan penilaian keseluruhan CV dalam 2-3 kalimat.",
   "kekuatan": ["Poin kekuatan 1", "Poin kekuatan 2"],
-  "saran": ["Saran perbaikan konkret 1", "Saran perbaikan konkret 2"]
+  "saran": [
+    {
+      "prioritas": "tinggi",
+      "bagian": "Pengalaman Kerja",
+      "saran": "Saran perbaikan krusial yang wajib segera diperbaiki"
+    },
+    {
+      "prioritas": "sedang",
+      "bagian": "Pendidikan",
+      "saran": "Saran peningkatan kualitas informasi"
+    },
+    {
+      "prioritas": "rendah",
+      "bagian": "Skills",
+      "saran": "Saran opsional untuk nilai tambah"
+    }
+  ]
 }`;
 
   const text = await callLlm({
@@ -157,13 +173,32 @@ Balas HANYA dengan satu objek JSON valid tanpa teks tambahan:
   const ai = parseJsonAnswer(text);
   const skor = Math.min(100, Math.max(0, Math.round(Number(ai.skor) || 70)));
 
+   const allowedPrioritas = new Set(['tinggi', 'sedang', 'rendah']);
+
+  const saranList = asArray(ai.saran)
+    .map((item) => {
+      if (isText(item)) {
+        return { prioritas: 'sedang', bagian: 'Umum', saran: item.trim() };
+      }
+      if (isObject(item) && isText(item.saran || item.deskripsi || item.teks)) {
+        const rawPrio = isText(item.prioritas) ? item.prioritas.trim().toLowerCase() : 'sedang';
+        return {
+          prioritas: allowedPrioritas.has(rawPrio) ? rawPrio : 'sedang',
+          bagian: isText(item.bagian) ? item.bagian.trim() : 'Umum',
+          saran: (item.saran || item.deskripsi || item.teks).trim(),
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+
   return {
     skor,
     ringkasan: isText(ai.ringkasan)
       ? ai.ringkasan.trim()
       : 'CV sudah memiliki struktur dasar yang baik dan dapat ditingkatkan dengan pencapaian terukur.',
     kekuatan: asArray(ai.kekuatan).filter(isText).map((s) => s.trim()),
-    saran: asArray(ai.saran).filter(isText).map((s) => s.trim()),
+    saran: saranList,
   };
 }
 
