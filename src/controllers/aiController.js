@@ -250,3 +250,58 @@ const personalizeCv = async (req, res) => {
 };
 
 module.exports = { reviewCv, personalizeCv };
+
+/**
+ * AI HR INTERVIEWER (FR-2)
+ * POST /api/ai/interview
+ * Body: { messages: [{ role, content }], profilAwal?: {} }
+ */
+const interviewTurn = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const profilAwal = isObject(body.profilAwal) ? body.profilAwal : {};
+
+    let result;
+    try {
+      result = await aiService.conductInterviewTurn(messages, profilAwal);
+    } catch (serviceError) {
+      console.error('aiService.conductInterviewTurn gagal:', serviceError);
+      return sendAiUnavailable(res);
+    }
+
+    return sendSuccess(res, 200, 'Giliran wawancara berhasil diproses.', result, { mock: aiService.IS_MOCK });
+  } catch (error) {
+    return sendServerError(res, 'interviewTurn error', error);
+  }
+};
+
+/**
+ * POTENTIAL SYNTHESIS & PEMBUATAN DRAF CV (FR-3 & FR-4)
+ * POST /api/ai/synthesize
+ * Body: { messages: [{ role, content }], profilAwal?: {} }
+ */
+const synthesizeCv = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    if (messages.length === 0) {
+      return sendValidationError(res, ['messages (riwayat wawancara) wajib diisi.']);
+    }
+    const profilAwal = isObject(body.profilAwal) ? body.profilAwal : {};
+
+    let result;
+    try {
+      result = await aiService.synthesizePotentialAndCv(messages, profilAwal);
+    } catch (serviceError) {
+      console.error('aiService.synthesizePotentialAndCv gagal:', serviceError);
+      return sendAiUnavailable(res);
+    }
+
+    return sendSuccess(res, 200, 'Sintesis potensi dan draf CV berhasil dibuat.', result, { mock: aiService.IS_MOCK });
+  } catch (error) {
+    return sendServerError(res, 'synthesizeCv error', error);
+  }
+};
+
+module.exports = { reviewCv, personalizeCv, interviewTurn, synthesizeCv };

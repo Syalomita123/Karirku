@@ -34,3 +34,9 @@ module.exports = router;
  * CATATAN: panggilan AI biasanya berbayar dan lambat. Sebelum dipakai publik, pertimbangkan
  * menambah pembatasan laju (rate limiting), mis. dengan paket `express-rate-limit`.
  */
+
+// POST /api/ai/interview
+router.post('/interview', ai.interviewTurn);
+
+// POST /api/ai/synthesize
+router.post('/synthesize', ai.synthesizeCv);
